@@ -1,0 +1,62 @@
+#!/usr/bin/env ruby
+# Scaffolds a new Advent of Code day: YEAR/day_N/day_N.rb plus input files.
+#
+#   bin/new_day            # today's day, current year
+#   bin/new_day 5          # day 5, current year
+#   bin/new_day 5 2026     # day 5, 2026
+#
+# If AOC_SESSION is set (your adventofcode.com "session" cookie), the puzzle
+# input is downloaded into day_N_input.txt as well.
+
+require 'fileutils'
+require 'net/http'
+
+day  = Integer(ARGV[0] || Time.now.day)
+year = Integer(ARGV[1] || Time.now.year)
+
+dir      = File.expand_path("../#{year}/day_#{day}", __dir__)
+solution = File.join(dir, "day_#{day}.rb")
+input    = File.join(dir, "day_#{day}_input.txt")
+example  = File.join(dir, "day_#{day}_example.txt")
+
+FileUtils.mkdir_p(dir)
+
+unless File.exist?(solution)
+  File.write(solution, <<~RUBY)
+    # https://adventofcode.com/#{year}/day/#{day}
+    require 'pry'
+
+    # ruby #{year}/day_#{day}/day_#{day}.rb          -> real input
+    # ruby #{year}/day_#{day}/day_#{day}.rb example  -> example from the puzzle text
+    file = ARGV[0] == 'example' ? 'day_#{day}_example.txt' : 'day_#{day}_input.txt'
+    @lines = File.readlines(File.join(__dir__, file), chomp: true)
+
+    def challenge_1
+    end
+
+    p challenge_1
+
+    def challenge_2
+    end
+
+    p challenge_2
+  RUBY
+end
+
+FileUtils.touch([input, example])
+
+if (session = ENV['AOC_SESSION']) && File.zero?(input)
+  uri = URI("https://adventofcode.com/#{year}/day/#{day}/input")
+  request = Net::HTTP::Get.new(uri)
+  request['Cookie'] = "session=#{session}"
+  request['User-Agent'] = 'github.com/borjagoc/advent-calendar bin/new_day'
+  response = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(request) }
+
+  if response.is_a?(Net::HTTPSuccess)
+    File.write(input, response.body)
+  else
+    warn "Couldn't download input (HTTP #{response.code}); paste it into #{input}"
+  end
+end
+
+puts "Ready: #{solution}"
